@@ -18,6 +18,27 @@ EXTENSIONES = {
     ".zip": "Comprimidos"
 }
 
+def generar_nombre_unico(ruta_destino_deseada):
+    """
+    Verifica si el archivo ya existe en el destino. 
+    Si existe, le agrega un contador (_1, _2, etc.) hasta encontrar un nombre libre.
+    """
+    # Si la ruta no existe, el nombre está libre, lo devolvemos tal cual
+    if not os.path.exists(ruta_destino_deseada):
+        return ruta_destino_deseada
+    
+    # Si ya existe, separamos la ruta del nombre y la extensión
+    ruta_base, extension = os.path.splitext(ruta_destino_deseada)
+    contador = 1
+    
+    # Creamos un nuevo nombre y verificamos si ese también existe
+    nueva_ruta = f"{ruta_base}_{contador}{extension}"
+    while os.path.exists(nueva_ruta):
+        contador += 1
+        nueva_ruta = f"{ruta_base}_{contador}{extension}"
+        
+    return nueva_ruta
+
 class OrganizadorHandler(FileSystemEventHandler):
     """
     Esta clase define qué hacer cuando ocurre un evento en la carpeta vigilada.
@@ -43,15 +64,18 @@ class OrganizadorHandler(FileSystemEventHandler):
             if not os.path.exists(ruta_destino_base):
                 os.makedirs(ruta_destino_base)
             
-            ruta_destino_final = os.path.join(ruta_destino_base, nombre_archivo)
+            # Construimos la ruta deseada y la pasamos por nuestro filtro de seguridad
+            ruta_destino_deseada = os.path.join(ruta_destino_base, nombre_archivo)
+            ruta_destino_final = generar_nombre_unico(ruta_destino_deseada)
             
-            # Pausa de 1 segundo para asegurar que el archivo se copió/descargó por completo 
-            # antes de intentar moverlo (evita errores de archivo bloqueado por el OS)
+            # Pausa para asegurar que el archivo se copió por completo
             time.sleep(1) 
             
             try:
                 shutil.move(ruta_archivo, ruta_destino_final)
-                print(f"[+] Archivo organizado: {nombre_archivo} -> {nombre_carpeta_destino}/")
+                # Extraemos el nombre final para mostrarlo en el print
+                nombre_final = os.path.basename(ruta_destino_final)
+                print(f"[+] Archivo organizado: {nombre_final} -> {nombre_carpeta_destino}/")
             except Exception as e:
                 print(f"[-] Error moviendo {nombre_archivo}: {e}")
 
